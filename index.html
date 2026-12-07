@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive map of the pollution sources and land-use legacy around the Watuppa Ponds, Stafford Pond, Sucker Brook and the Pocasset Cedar Swamp in Fall River and Westport, MA and Tiverton, RI: every state cleanup, waste, toxics, tank, permit and outfall record, with EPA toxic-release, brownfield and permit records, sorted by where its runoff goes, with drinking-water protection areas, monitoring stations and land use from 1971 to 2020. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-80 0 560 560'%3E%3Cpath d='M24 30H376L200 280Z' fill='%2316283A'/%3E%3Cpath d='M24 530H376L200 280Z' fill='%232A5443'/%3E%3Ccircle cx='200' cy='280' r='44' fill='%23fff'/%3E%3Ccircle cx='200' cy='280' r='30' fill='%23A9572A'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Watuppa Ponds and Pocasset Swamp: pollution sources">
+<meta property="og:description" content="State and EPA pollution-source records around the Watuppa Ponds sorted by where their runoff goes, with drinking-water protection areas, monitoring and land use since 1971. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust.">
+<meta property="og:site_name" content="PPLT AGIKS">
+<title>Watuppa Ponds and Pocasset Swamp: pollution sources · PPLT AGIKS</title>
+<meta name="claude:search" content="Interactive Leaflet map of state and EPA pollution-source records around the Watuppa Ponds and the Pocasset Cedar Swamp, sorted by where each site’s runoff drains, with landfills, drinking-water protection areas, monitoring stations and land use from 1971 to 2020. Readers filter sites, switch land-use years, pick a drainage area to count its records, and open short stories that zoom the map. A field-notebook side panel sits beside leaf-off aerial imagery. Also called a pollution source inventory or land-use legacy map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+/* Field-notebook layout shared with the other PPLT AGIKS maps: panel left, map right; legends sit beside the toggles they explain, stories carry their own sources. */
+:root{
+  --paper:#f2f4f0; --panel:#ffffff; --ink:#1c2620; --muted:#5a6a61; --rule:#d5dbd3; --accent:#2c6a4c; --accent-ink:#ffffff; --mapbg:#dfe4dc; --warn:#8a5a00; --water:#2b6f99;
+  --f-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--paper:#121815;--panel:#18201c;--ink:#e2e9e4;--muted:#9aaba1;--rule:#2d3a33;--accent:#7cc09b;--accent-ink:#0e1712;--mapbg:#1d2521;--warn:#e0b25c;--water:#7fb6dc;color-scheme:dark}
+}
+:root[data-theme="dark"]{--paper:#121815;--panel:#18201c;--ink:#e2e9e4;--muted:#9aaba1;--rule:#2d3a33;--accent:#7cc09b;--accent-ink:#0e1712;--mapbg:#1d2521;--warn:#e0b25c;--water:#7fb6dc;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--f-body)}
+.app{display:grid;grid-template-columns:400px 1fr;height:100%;position:relative}
+aside{background:var(--panel);border-right:1px solid var(--rule);overflow-y:auto;padding:16px 18px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font:600 22px/1.15 var(--f-display);margin:0;text-wrap:balance}
+h2{font:600 15px/1.2 var(--f-display);margin:0 0 6px;letter-spacing:.01em;text-wrap:balance}
+h3{font:600 14px/1.25 var(--f-display);margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+.kicker{display:flex;align-items:center;gap:7px;font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.kicker svg{width:13px;height:18px;flex:none}
+section{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px}
+label{cursor:pointer}
+select,input[type=range]{width:100%}
+select{font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ctl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.tabs button,.story button{font:500 12.5px var(--f-body);padding:5px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg.small button{font-size:12px;padding:4px 8px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.tabs button{font-weight:600;padding:6px 12px}
+details.grp{border-top:1px solid var(--rule);padding-top:10px}
+details.grp>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary h2{margin:0}
+details.grp>summary::after{content:"+";font:600 15px var(--f-body);color:var(--muted)}
+details.grp[open]>summary::after{content:"–"}
+.gdesc{font-size:12.5px;color:var(--muted);margin:6px 0 8px;max-width:65ch}
+.lay{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.lay>label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+.lay>label input{margin-top:3px}
+.lay .xtra{margin:4px 0 4px 24px;display:flex;flex-direction:column;gap:5px}
+.legend{display:grid;grid-template-columns:14px 1fr;gap:3px 8px;margin:2px 0 4px 24px;font-size:12.5px;color:var(--muted)}
+.legend .num{float:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sw{width:14px;height:12px;border-radius:2px;margin-top:3px;border:1px solid rgba(0,0,0,.15)}
+.dot{width:10px;height:10px;border-radius:50%;margin:4px 2px 0;border:1.5px solid #222}
+.ring{width:8px;height:8px;border-radius:50%;margin:4px 2px 0;border:2.5px solid #222;background:#fff}
+.sq{width:9px;height:9px;margin:4px 2px 0;border:1.5px solid #222;transform:rotate(45deg)}
+.line{height:0;border-top:3px solid;margin-top:8px;width:14px}
+.ramp{grid-column:1/-1;height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.rampl{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11.5px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) fit-content(52%);gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.stats .v{text-align:right;font-weight:600}
+.stats .w{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.stats .h{grid-column:1/-1;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-top:6px;font-weight:600;text-align:left}
+.note{font-size:12.5px;color:var(--muted)}
+.note p{margin:0 0 8px;max-width:65ch}
+.flag{border-left:3px solid var(--warn);padding:6px 10px;background:color-mix(in srgb,var(--warn) 9%,transparent);font-size:12.5px;border-radius:0 6px 6px 0}
+.chip{display:inline-block;font:600 11px var(--f-body);padding:1px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.chip.ind{border-color:#8a5a00;color:#8a5a00}
+.chip.us{border-color:#2b6f99;color:#2b6f99}
+.chip.geo{border-color:#6b5b2b;color:#6b5b2b}
+.chip.eco{border-color:#2c6a4c;color:#2c6a4c}
+.chip.tox{border-color:#a3271b;color:#a3271b}
+:root[data-theme="dark"] .chip.ind,:root[data-theme="dark"] .chip.geo{color:#e0b25c;border-color:#e0b25c}
+:root[data-theme="dark"] .chip.us{color:#7fb6dc;border-color:#7fb6dc}
+:root[data-theme="dark"] .chip.eco{color:#7cc09b;border-color:#7cc09b}
+:root[data-theme="dark"] .chip.tox{color:#f08a7e;border-color:#f08a7e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip.ind,:root:not([data-theme="light"]) .chip.geo{color:#e0b25c;border-color:#e0b25c}:root:not([data-theme="light"]) .chip.us{color:#7fb6dc;border-color:#7fb6dc}:root:not([data-theme="light"]) .chip.eco{color:#7cc09b;border-color:#7cc09b}:root:not([data-theme="light"]) .chip.tox{color:#f08a7e;border-color:#f08a7e}}
+.story{border-top:1px solid var(--rule);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.story .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.story p{margin:0;max-width:65ch;font-size:13.5px}
+.story ul.src,.about ul.src{margin:2px 0 0 18px;padding:0;font-size:12px;color:var(--muted)}
+.story ul.src a,.about ul.src a{color:var(--muted)}
+.story button{align-self:flex-start}
+.about{display:flex;flex-direction:column;gap:10px}
+.about h2{margin-top:6px}
+.about p{margin:0;max-width:65ch;font-size:13px}
+.about ul{margin:0 0 0 18px;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+.cite{font-size:12.5px;border-left:3px solid var(--rule);padding:4px 10px;color:var(--ink)}
+.companion{font-size:12.5px;margin-top:4px}
+.companion a{color:var(--accent);font-weight:600}
+#map{height:100%;background:var(--mapbg)}
+#mapwrap{position:relative;height:100%;min-width:0}
+.maptools{position:absolute;top:10px;left:52px;z-index:1200;display:flex;gap:6px}
+.maptools button{font:600 12.5px var(--f-body);padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fff;color:#1c2620;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.app.collapsed{grid-template-columns:1fr}
+.app.collapsed aside{display:none}
+.leaflet-container{font:13px var(--f-body);background:var(--mapbg)}
+.leaflet-popup-content{margin:10px 12px;min-width:240px;max-width:330px}
+.pp h3{font:600 14px var(--f-display);margin:0 0 4px;color:#1c2620}
+.pp p{margin:0 0 6px;font-size:12.5px;color:#1c2620}
+.pp table{border-collapse:collapse;font-size:12px;color:#1c2620}
+.pp td{padding:1px 6px 1px 0;vertical-align:top}
+.pp td:first-child{color:#5a6a61;white-space:nowrap;padding-right:10px}
+.pp .bar{display:inline-block;height:8px;border-radius:2px;background:#a3271b;vertical-align:middle;margin-right:5px}
+.wlabel{font:italic 600 11.5px var(--f-body);color:#0d3a5c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.rlabel{font:italic 500 11px var(--f-body);color:#2b2b2b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.tlabel{font:600 11px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:#3b3b3b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}
+.flabel{font:600 12px var(--f-display);color:#6b2f12;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}
+.plabel{font:600 10.5px var(--f-body);color:#1c2620;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.credit{font-size:12.5px;color:var(--muted);margin-top:6px;letter-spacing:.01em}
+.credit b{color:var(--ink);font-weight:650}
+.sbtn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.sleg{margin:8px 0 2px}
+@media (max-width:820px){
+  .app,.app.collapsed{grid-template-columns:1fr}
+  aside{position:absolute;z-index:1100;top:0;left:0;bottom:0;width:min(400px,90vw);box-shadow:4px 0 18px rgba(0,0,0,.25)}
+  #mapwrap{grid-column:1}
+  .app:not(.collapsed) .maptools{position:fixed;left:auto;right:8px;top:8px}
+  aside header{padding-right:96px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.leaflet-bottom.leaflet-right{max-width:calc(100% - 118px)}
+@media (max-width:820px){.leaflet-control-attribution{font-size:10px;line-height:1.35}}
+.dl{display:flex;flex-direction:column;gap:8px}
+.dl .row{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.dl input[type=number]{width:4.4em;font:inherit;padding:5px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink)}
+.dl .btns{display:flex;flex-wrap:wrap;gap:6px}
+.dl .btns button{font:600 12.5px var(--f-body);padding:7px 12px;min-height:36px;border-radius:999px;border:1px solid var(--accent);background:var(--paper);color:var(--ink);cursor:pointer}
+.dl .btns button:hover:not(:disabled){background:var(--accent);color:var(--accent-ink)}
+.dl .btns button:disabled{opacity:.45;cursor:default}
+.dl .count{font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.filt{display:flex;gap:8px;align-items:flex-start;font-weight:600;font-size:13px}
+.filt input{margin-top:3px}
+</style>
+<style>
+.lutab{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:3px 8px;font-size:12.5px;color:var(--muted);margin:4px 0 4px 0;font-variant-numeric:tabular-nums}
+.lutab .hd{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.lutab .v{color:var(--ink);text-align:right}
+.filt{display:flex;gap:8px;align-items:flex-start;font-weight:600;font-size:13px}
+.filt input{margin-top:3px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side">
+  <header>
+    <div class="kicker"><svg viewBox="0 0 400 560" aria-hidden="true"><path d="M24 30H376L200 280Z" fill="#16283A"/><path d="M24 530H376L200 280Z" fill="#2A5443"/><circle cx="200" cy="280" r="44" fill="#fff"/><circle cx="200" cy="280" r="30" fill="#A9572A"/></svg><span>Source map · December 2026</span></div>
+    <h1>Watuppa Ponds and Pocasset Swamp: pollution sources and land-use legacy</h1>
+    <div class="sub">Every state cleanup, waste, toxics, fuel-tank, permit and outfall record around the Watuppa Ponds, Stafford Pond, Sucker Brook and the Pocasset Cedar Swamp, plus EPA’s toxic-release, brownfield and Massachusetts discharge-permit records, each sorted by where its runoff goes. With drinking-water protection areas, monitoring stations and land use from 1971 to 2020. Leaf-off base map (MA spring 2025, RI March 2026) and USGS 3DEP lidar relief.</div>
+    <div class="credit">Produced by <b>PPLT AGIKS</b>, Pocasset Pokanoket Land Trust</div>
+    <div class="companion">Companion map: <a id="complink" href="#" target="_blank" rel="noopener">Watuppa predicted metal hotspots and sampling plan</a></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Panel sections">
+    <button type="button" role="tab" id="tb-map" aria-selected="true" aria-controls="tab-map">Map</button>
+    <button type="button" role="tab" id="tb-stories" aria-selected="false" aria-controls="tab-stories">Stories</button>
+    <button type="button" role="tab" id="tb-about" aria-selected="false" aria-controls="tab-about">About</button>
+  </nav>
+
+  <div id="tab-map" role="tabpanel" aria-labelledby="tb-map" style="display:flex;flex-direction:column;gap:14px">
+    <div class="flag">A record means a program has a file on a site, not that the site pollutes the ponds.</div>
+    <section aria-labelledby="h-place">
+      <h2 id="h-place">Place</h2>
+      <select id="place" aria-label="Zoom to a place"></select>
+      <div class="note" id="placenote"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section aria-labelledby="h-base">
+      <h2 id="h-base">Imagery</h2>
+      <div class="ctl" id="lbl-basemap">Base map</div>
+      <div class="seg" role="group" aria-labelledby="lbl-basemap" id="basemap"></div>
+      <label for="op" class="note">Fill opacity for mapped areas</label>
+      <input type="range" id="op" min="0" max="100" value="45">
+    </section>
+
+    <section aria-labelledby="h-filter">
+      <h2 id="h-filter">Sites</h2>
+      <label class="filt" for="onlyunits"><input type="checkbox" id="onlyunits"> <span>Only sites whose runoff reaches the six study units</span></label>
+      <div class="note">Faded symbols drain somewhere else: to the Quequechan River below the ponds, or out of the watershed.</div>
+    </section>
+    <section aria-labelledby="h-dl" class="dl">
+      <h2 id="h-dl">Download</h2>
+      <div class="note">State and EPA records with where each one drains, as a spreadsheet or as GIS files. Coordinates are WGS84 decimal degrees.</div>
+      <label class="ctl" for="dl-scope">Records</label>
+      <select id="dl-scope"></select>
+      <div class="btns"><button type="button" id="dl-csv">Records (CSV)</button><button type="button" id="dl-zip">GIS files (ZIP)</button></div>
+      <div class="note" id="dl-msg" role="status" aria-live="polite"></div>
+    </section>
+
+
+    <div id="groups"></div>
+  </div>
+
+  <div id="tab-stories" role="tabpanel" aria-labelledby="tb-stories" hidden style="flex-direction:column;gap:4px">
+    <div class="note"><p>Each story follows one thread through the records: where the water goes, who sits upstream, what the land used to be and what has been measured. <b>Show on map</b> zooms there and turns on the layers it uses; press it again to turn them off. Sources are listed under each story.</p></div>
+    <div id="stories"></div>
+  </div>
+
+  <div id="tab-about" role="tabpanel" aria-labelledby="tb-about" hidden style="flex-direction:column;gap:4px">
+    <div class="about" id="about"></div>
+  </div>
+</aside>
+<div id="mapwrap"><div id="map" role="region" aria-label="Map of pollution-source records and land-use history around the Watuppa Ponds and the Pocasset Cedar Swamp"></div><div class="maptools"><button id="tgl" type="button" aria-controls="side" aria-expanded="true">Hide panel</button></div></div>
+</div>
+<script src="lib/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+const D=window.WSM, UN=D.unit_names, TN=D.to_names, SRC=D.src_cats;
+const Q=new URLSearchParams(location.search);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=v=>(Math.round(v*10)/10).toLocaleString();
+const fmt0=v=>Math.round(v).toLocaleString();
+document.getElementById('complink').href=D.companion_url||'#';
+const map=L.map('map',{preferCanvas:true,zoomSnap:0.25,maxZoom:19,minZoom:11});window._wsmMap=map;
+const canvas=L.canvas({padding:0.5,tolerance:6});
+map.attributionControl.setPrefix(false).addAttribution('Imagery: MassGIS, RIGIS · Relief: USGS · Records: MassDEP, RIDEM, EPA · Land use: MassGIS, RIGIS · Drainage: PPLT AGIKS · Leaflet');
+[['pOv',150],['pTile',160],['pRel',170],['pLU',250],['pRaster',300]].forEach(([n,z])=>{const pn=map.createPane(n);pn.style.zIndex=z;pn.style.pointerEvents='none';});
+let OP=0.45;
+const app=document.querySelector('.app'), tgl=document.getElementById('tgl');
+function setPanel(open){app.classList.toggle('collapsed',!open);tgl.setAttribute('aria-expanded',String(open));tgl.textContent=open?'Hide panel':'Layers & info';setTimeout(()=>map.invalidateSize(),50);}
+tgl.addEventListener('click',()=>setPanel(app.classList.contains('collapsed')));
+setPanel(Q.get('panel')==='1'?true:(Q.get('panel')==='0'?false:!window.matchMedia('(max-width:820px)').matches));
+const CTX=L.latLngBounds(D.img.base.overview.b);
+function clampZoom(){const z=map.getBoundsZoom(CTX,false);map.setMinZoom(Math.max(11,Math.floor(z*4)/4));}
+clampZoom();map.setMaxBounds(CTX.pad(0.02));map.on('resize',clampZoom);
+
+/* ---------- tabs ---------- */
+const TABS=['map','stories','about'];
+function setTab(t){TABS.forEach(k=>{const b=document.getElementById('tb-'+k),p=document.getElementById('tab-'+k);const on=k===t;b.setAttribute('aria-selected',on);p.hidden=!on;p.style.display=on?'flex':'none';});}
+TABS.forEach(k=>document.getElementById('tb-'+k).addEventListener('click',()=>setTab(k)));
+
+/* ---------- base imagery (lazy) ---------- */
+const B=D.img.base; const cache={};
+function ovl(key,e,pane,op){if(!cache[key])cache[key]=L.imageOverlay(e.f,e.b,{interactive:false,pane,opacity:op==null?1:op});return cache[key];}
+let curBase=['leafoff','relief','none'].includes(Q.get('base'))?Q.get('base'):'leafoff';
+function refreshBase(){
+  const want=new Set(), z=map.getZoom(), vb=map.getBounds().pad(0.25);
+  if(curBase==='leafoff'){want.add('ov');if(z>=13.75)B.tiles.forEach((t,i)=>{if(vb.intersects(L.latLngBounds(t.b)))want.add('t_'+i);});}
+  else if(curBase==='relief')want.add('rel');
+  for(const k in cache){if(k.startsWith('lu_'))continue;if(!want.has(k)&&map.hasLayer(cache[k]))map.removeLayer(cache[k]);}
+  want.forEach(k=>{let lay;
+    if(k==='ov')lay=ovl(k,B.overview,'pOv');
+    else if(k==='rel')lay=ovl(k,D.img.relief,'pRel');
+    else lay=ovl(k,B.tiles[+k.split('_')[1]],'pTile');
+    if(!map.hasLayer(lay))lay.addTo(map);});
+}
+map.on('moveend zoomend',refreshBase);
+const BASEMAPS=[['leafoff','Leaf-off · 2025–26'],['relief','Lidar relief'],['none','None']];
+const bmEl=document.getElementById('basemap');
+BASEMAPS.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',k===curBase);
+  b.addEventListener('click',()=>{curBase=k;[...bmEl.children].forEach((x,i)=>x.setAttribute('aria-pressed',BASEMAPS[i][0]===k));refreshBase();});bmEl.appendChild(b);});
+
+/* ---------- popups ---------- */
+function tbl(rows){return '<table>'+rows.filter(r=>r&&r[1]!==''&&r[1]!=null).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>';}
+function pp(title,lead,rows,foot){return `<div class="pp"><h3>${title}</h3>${lead?`<p>${lead}</p>`:''}${rows?tbl(rows):''}${foot?`<p style="margin-top:6px">${foot}</p>`:''}</div>`;}
+const toTxt=t=>UN[t]?'<b>'+esc(UN[t])+'</b>':esc(TN[t]||'');
+const zname=n=>String(n||'').toLowerCase().replace(/\bno\.\s*/,'north ').replace(/\bres\.?(?=\s|$)/,'reservoir').replace(/(^|\s)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+
+/* ---------- layers ---------- */
+const LAY={}; const fillKeys=new Set();
+const DC={NW:'#1565c0',WR:'#00897b',SW:'#5e35b1',ST:'#2e7d32',SB:'#f9a825',PS:'#c62828',QR:'#78909c'};
+LAY.drain=L.geoJSON(D.drain,{renderer:canvas,style:f=>({fillColor:DC[f.properties.u],color:DC[f.properties.u],weight:1.4,opacity:0.9,fillOpacity:Math.min(OP,0.35)}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(o.u==='QR'?'Drains to the Quequechan below the ponds':'Drains first to '+esc(UN[o.u]),o.u==='QR'?'Runoff from here reaches the Quequechan River downstream of South Watuppa’s outlet, not the ponds.':'Surface runoff from anywhere in this area reaches '+esc(UN[o.u])+' before any other study unit.',[['Area',fmt0(o.ac)+' acres ('+fmt(o.km2)+' km²)']],'AGIKS lidar routing (USGS 3DEP, 10 m). It follows the ground surface and cannot see pipes, culverts or storm drains.'));}});
+fillKeys.add('drain');
+LAY.paths=L.geoJSON(D.paths,{renderer:canvas,style:f=>({color:'#141414',weight:2.4,opacity:0.95,dashArray:'6 4'}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp('Overland path to '+esc(UN[o.to]),'Where surface runoff from '+esc(o.n||'this site')+' would travel on the lidar ground.',[['Length',fmt0(o.m)+' m']],'Follows the ground surface from the site’s mapped point until it reaches the unit.'));}});
+const dia=(c,faded)=>L.divIcon({className:'',html:`<div style="width:9px;height:9px;transform:rotate(45deg);background:${c};border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);opacity:${faded?0.42:1}"></div>`,iconSize:[12,12],iconAnchor:[6,6]});
+const dot=(c,faded)=>L.divIcon({className:'',html:`<div style="width:8px;height:8px;border-radius:50%;background:${c};border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);opacity:${faded?0.42:1}"></div>`,iconSize:[11,11],iconAnchor:[5.5,5.5]});
+let onlyUnits=Q.get('only')==='1';
+const SITEKEYS=Object.keys(SRC);
+SITEKEYS.forEach(k=>{
+  LAY[k]=L.geoJSON(D.sites,{filter:f=>f.properties.k===k&&(!onlyUnits||UN[f.properties.to]),pointToLayer:(f,ll)=>L.marker(ll,{icon:(k==='outfall'?dot:dia)(SRC[k][1],!UN[f.properties.to]),keyboard:false}),
+    onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(esc(o.n||o.a||'Unnamed site'),esc(SRC[o.k][0])+'.',[['Address',o.n?esc(o.a):''],['Record',esc(o.r)],['Status',esc(o.st)],['Where its runoff goes',toTxt(o.to)],['Overland path to it',o.pm?fmt0(o.pm)+' m':'']],'From '+esc(o.ds)+'. A record means a program has a file here, not that the site pollutes the ponds.'));}});
+});
+function rebuildSites(){SITEKEYS.forEach(k=>{const on=map.hasLayer(LAY[k]);LAY[k].clearLayers();LAY[k].addData({type:'FeatureCollection',features:D.sites.features.filter(f=>f.properties.k===k&&(!onlyUnits||UN[f.properties.to]))});if(on)LAY[k].addTo(map);});}
+const oc=document.getElementById('onlyunits');oc.checked=onlyUnits;oc.addEventListener('change',()=>{onlyUnits=oc.checked;rebuildSites();});
+LAY.lfpoly=L.geoJSON(D.lfpoly,{renderer:canvas,style:{color:'#3e2723',weight:1.6,fillColor:'#6d4c41',fillOpacity:Math.min(OP,0.4),dashArray:'4 3'},
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(esc(o.n),esc(o.kind)+', '+esc(o.st)+'.',[['Area',fmt(o.ac)+' acres'],['Waste',esc(o.w)],['Liner',o.liner&&o.liner!=='n/a'?esc(o.liner):''],['Where its runoff goes',toTxt(o.to)]],'MassDEP solid waste disposal sites (MassGIS).'));}});
+fillKeys.add('lfpoly');
+const PC={swsw:'#1e88e5',zone:'#0d47a1',dwsw:'#43a047'};
+LAY.prot=L.geoJSON(D.prot,{renderer:canvas,style:f=>({color:PC[f.properties.k],weight:f.properties.k==='zone'?1.8:1.4,dashArray:f.properties.k==='zone'?null:'8 5',fillColor:PC[f.properties.k],fillOpacity:f.properties.k==='zone'?Math.min(OP,0.3):0.06}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>o.k==='zone'?pp('Zone A: '+esc(zname(o.n)),'The land within 400 feet of the reservoir and 200 feet of its tributaries, where Massachusetts sets the tightest limits on land use.',[['Area',fmt0(o.ac)+' acres']],'MassDEP surface water protection zones (MassGIS).'):
+   (o.k==='swsw'?pp(esc(o.n)+' water-supply watershed',esc(o.type)+' for the '+esc(o.sup)+'.',[['Watershed',fmt0(o.ac)+' acres']],'MassDEP surface water supply watersheds (MassGIS).'):pp(esc(o.n)+' drinking-water watershed','Owned by '+esc(o.own)+'.',[['Area',fmt0(o.ac)+' acres']],'RIDEM drinking water supply watersheds.')));}});
+fillKeys.add('prot');
+const MONK={'MassDEP water quality':'Water-quality sampling station.','MassDEP benthic':'Benthic station: stream-bottom invertebrates are sampled here.','MassDEP fish toxics':'Fish-toxics station: fish caught here are tested for contaminants.'};
+LAY.mon=L.geoJSON(D.mon,{pointToLayer:(f,ll)=>L.circleMarker(ll,{renderer:canvas,radius:f.properties.k==='dep'?5:4,color:'#fff',weight:1.3,fillColor:f.properties.k==='dep'?'#00838f':(f.properties.t==='Well'?'#8d6e63':'#26c6da'),fillOpacity:0.95}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>o.k==='dep'?pp('MassDEP station '+esc(o.id),esc(MONK[o.kind]||o.kind),[['Water',esc(o.w)],['Where',esc(o.d)],['Established',esc(o.y)]],'MassDEP water quality monitoring stations (MassGIS).'):pp(esc(o.w||o.id),'Water Quality Portal monitoring location.',[['Type',esc(o.t)],['ID',esc(o.id)],['Organization',esc(o.org)]],'The portal’s results are not copied here; look the ID up at waterqualitydata.us.'));}});
+LAY.listed=L.geoJSON(D.listed,{renderer:canvas,style:f=>({color:'#d81b60',weight:f.geometry.type.indexOf('Line')>=0?3.2:2,fill:f.geometry.type.indexOf('Poly')>=0,fillColor:'#d81b60',fillOpacity:0.08,dashArray:'2 3'}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(esc(o.n),esc(o.txt),[['Assessment unit',esc(o.id)]],o.st==='MA'?'MassDEP draft 2024/2026 Integrated List (December 2025).':'RIDEM water quality assessment (RIDEM stormwater-impaired waters layer).'));}});
+LAY.dams=L.geoJSON(D.dams,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'',html:'<div style="width:12px;height:5px;background:#263238;border:1.5px solid #fff;box-shadow:0 0 0 1px #263238"></div>',iconSize:[14,7],iconAnchor:[7,3.5]})}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(pp(esc(o.n),o.h?esc(o.h)+' hazard.':'',null,esc(o.src)+'. Dam pools trap sediment.'));}});
+LAY.units=L.geoJSON(D.units,{renderer:canvas,interactive:false,style:f=>({color:'#0b3c5d',weight:f.properties.kind==='brook'?3:1.6,opacity:0.95,fill:false,dashArray:f.properties.kind==='swamp'?'5 4':null})});
+LAY.huc=L.geoJSON(D.huc,{renderer:canvas,interactive:false,style:{color:'#0b4f8a',weight:2.2,dashArray:'10 6',fill:false,opacity:0.9}});
+LAY.water=L.geoJSON(D.water,{renderer:canvas,interactive:false,style:{color:'#2b6f99',weight:0.8,fillColor:'#2b6f99',fillOpacity:0.12}});
+LAY.streams=L.geoJSON(D.streams,{renderer:canvas,interactive:false,style:f=>({color:'#3b8fc4',weight:f.properties.n?1.8:1.1,opacity:0.9})});
+LAY.pplt=L.geoJSON(D.pplt,{renderer:canvas,style:{color:'#a9572a',weight:2.4,fillColor:'#a9572a',fillOpacity:0.12},
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(pp('PPLT land: '+esc(o.group),'Plat '+esc(o.lot)+', Tiverton.',[['Area (state parcel layer)',fmt(o.acres)+' ac']],'Lot lines from RIDEM’s statewide tax parcels; approximate.'));}});
+const roads=L.geoJSON(D.roads,{renderer:canvas,interactive:false,filter:f=>f.properties.c<3,style:f=>({color:'#fffdf5',weight:f.properties.c===1?2.6:1.7,opacity:0.9})});
+const roadsLoc=L.geoJSON(D.roads,{renderer:canvas,interactive:false,filter:f=>f.properties.c===3,style:{color:'#fffdf5',weight:1.1,opacity:0.75}});
+const rl=L.layerGroup();(D.road_labels||[]).forEach(([t,la,lo])=>rl.addLayer(L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'rlabel',html:esc(t),iconSize:null})})));
+let roadsOn=true;
+LAY.roads={addTo:()=>{roadsOn=true;roads.addTo(map);rlab();return LAY.roads;},remove:()=>{roadsOn=false;map.removeLayer(roads);map.removeLayer(roadsLoc);map.removeLayer(rl);}};
+function rlab(){const z=map.getZoom();(roadsOn&&z>=14.5)?rl.addTo(map):map.removeLayer(rl);(roadsOn&&z>=13.75)?roadsLoc.addTo(map):map.removeLayer(roadsLoc);}
+map.on('zoomend',rlab);
+LAY.towns=L.geoJSON(D.towns,{renderer:canvas,interactive:false,style:f=>({color:f.properties.state?'#2b2b2b':'#5a5a5a',weight:f.properties.state?2.4:1.2,dashArray:f.properties.state?'12 4 2 4':'4 4',opacity:0.8,fill:false})});
+const tl=L.layerGroup();(D.town_labels||[]).forEach(([t,la,lo])=>tl.addLayer(L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'tlabel',html:esc(t),iconSize:null})})));
+const wl=L.layerGroup();(D.water_labels||[]).forEach(([t,la,lo])=>wl.addLayer(L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'wlabel',html:esc(t),iconSize:null})})));
+function lab(){const z=map.getZoom();(z>=12&&z<15.5&&map.hasLayer(LAY.towns))?tl.addTo(map):map.removeLayer(tl);(z>=12.5)?wl.addTo(map):map.removeLayer(wl);}
+map.on('zoomend overlayadd overlayremove',lab);
+
+/* ---------- land-use legacy ---------- */
+const LUC=D.lu_classes; // [key,label,color]
+const MA_Y=[['none','Off'],['ma1971','1971'],['ma1985','1985'],['ma1999','1999'],['ma2005','2005']];
+const RI_Y=[['none','Off'],['ri1988','1988'],['ri1995','1995'],['ri2003','2003–04'],['ri2020','2020']];
+let curMA=MA_Y.map(x=>x[0]).includes(Q.get('ma'))?Q.get('ma'):'none', curRI=RI_Y.map(x=>x[0]).includes(Q.get('ri'))?Q.get('ri'):'none';
+function setLU(){['ma','ri'].forEach(s=>{const cur=s==='ma'?curMA:curRI;
+   for(const k in cache){if(k.startsWith('lu_'+s)&&k!=='lu_'+cur&&map.hasLayer(cache[k]))map.removeLayer(cache[k]);}
+   if(cur!=='none'){const lay=ovl('lu_'+cur,D.img.lu[cur],'pLU',0.88);if(!map.hasLayer(lay))lay.addTo(map);}});
+  document.querySelectorAll('#luMA button').forEach((b,i)=>b.setAttribute('aria-pressed',MA_Y[i][0]===curMA));
+  document.querySelectorAll('#luRI button').forEach((b,i)=>b.setAttribute('aria-pressed',RI_Y[i][0]===curRI));
+  luTable();}
+function luTable(){const el=document.getElementById('lutab');if(!el)return;
+  const cols=[curMA!=='none'?[curMA,'MA '+curMA.slice(2)]:null,curRI!=='none'?[curRI,'RI '+curRI.slice(2).replace('2003','2003–04')]:null].filter(Boolean);
+  if(!cols.length){el.innerHTML='<span></span><span class="note" style="grid-column:2/-1">Choose a year above to see acres by class inside the watershed.</span>';return;}
+  let h=`<span></span><span class="hd">Inside the watershed (acres)</span>${cols.map(c=>`<span class="hd">${c[1]}</span>`).join('')}${cols.length<2?'<span></span>':''}`;
+  LUC.forEach(([k,lab,col])=>{const vals=cols.map(c=>D.lu_stats[c[0]].huc[k]||0);if(!vals.some(v=>v>=0.5))return;
+    h+=`<span class="sw" style="background:${col}"></span><span>${esc(lab)}</span>${vals.map(v=>`<span class="v">${fmt0(v)}</span>`).join('')}${cols.length<2?'<span></span>':''}`;});
+  el.innerHTML=h;}
+
+/* ---------- layer panel ---------- */
+const sw=c=>`<span class="sw" style="background:${c}"></span>`, ln=(c,d)=>`<span class="line" style="border-color:${c}${d?';border-top-style:dashed':''}"></span>`;
+const dm=c=>`<span class="sq" style="background:${c};border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)"></span>`, dt=c=>`<span class="dot" style="background:${c};border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)"></span>`;
+const nTo=k=>D.sites.features.filter(f=>f.properties.k===k&&UN[f.properties.to]).length, nAll=k=>D.sites.features.filter(f=>f.properties.k===k).length;
+const siteLeg=k=>[[`${nTo(k)} of ${nAll(k)} drain to the six units`,(k==='outfall'?dt:dm)(SRC[k][1])]];
+const drainLeg=['NW','WR','SW','ST','SB','PS'].map(u=>[`${UN[u]}<span class="num">${fmt0(D.drain_ac[u])} ac</span>`,sw(DC[u])]).concat([['Quequechan River below the ponds',sw(DC.QR)]]);
+const GROUPS=[
+ {id:'g-water',title:'Where the water goes',open:true,desc:'AGIKS lidar routing sorts every acre by the study unit its runoff reaches first. Dashed lines follow runoff from the larger regulated sites downhill to the unit.',
+  items:[['drain','Drainage of each study unit',true,drainLeg],['paths','Overland paths from regulated sites',true,[['Runoff path to the unit it reaches',ln('#141414',true)]]],['units','The six study units',true,[['Ponds and brook',ln('#0b3c5d')],['Swamps',ln('#0b3c5d',true)]]],['huc','Quequechan River watershed (HUC12)',true,[['USGS Watershed Boundary Dataset',ln('#0b4f8a',true)]]]]},
+ {id:'g-clean',title:'Cleanups and contaminated sites',open:true,desc:'Releases of oil or hazardous material with an open cleanup, closed cleanups that left a recorded limit on how the land can be used, and EPA brownfields.',
+  items:[['c21e',SRC.c21e[0],true,siteLeg('c21e')],['aul',SRC.aul[0],true,siteLeg('aul')],['riremed',SRC.riremed[0],true,siteLeg('riremed')],['cerclis',SRC.cerclis[0],true,siteLeg('cerclis')],['bf',SRC.bf[0],true,siteLeg('bf')]]},
+ {id:'g-waste',title:'Landfills and dumps',open:true,desc:'Landfills, unpermitted dumping grounds and active waste facilities.',
+  items:[['waste',SRC.waste[0],true,siteLeg('waste')],['lfpoly','Landfill and dumping-ground outlines (MA)',true,[['MassDEP solid waste sites',sw('rgba(109,76,65,.5)')]]]]},
+ {id:'g-ind',title:'Industry, chemicals and permits',open:true,desc:'Facilities that use or generate toxic chemicals or hazardous waste, report toxic releases to EPA, store hazardous chemicals, or hold a discharge permit. In Massachusetts, EPA issues the discharge permits.',
+  items:[['tura',SRC.tura[0],true,siteLeg('tura')],['tri',SRC.tri[0],true,siteLeg('tri')],['lqg',SRC.lqg[0],true,siteLeg('lqg')],['major',SRC.major[0],false,siteLeg('major')],['tier2',SRC.tier2[0],false,siteLeg('tier2')],['permit',SRC.permit[0],true,siteLeg('permit')]]},
+ {id:'g-tank',title:'Fuel tanks',open:false,desc:'Leaking underground tank cases and the business and public sites with fuel tanks on record (Rhode Island).',
+  items:[['lust',SRC.lust[0],true,siteLeg('lust')],['ust',SRC.ust[0],false,siteLeg('ust')]]},
+ {id:'g-storm',title:'Stormwater and listed waters',open:false,desc:'RIDEM’s inventory of stormwater outfalls (Rhode Island only), and the waters each state lists as impaired.',
+  items:[['outfall',SRC.outfall[0],false,siteLeg('outfall')],['listed','Waters listed as impaired',false,[['Impaired or assessed water',ln('#d81b60',true)]]],['dams','Dams',false,[['Dam',`<span class="sw" style="background:#263238;height:5px;margin-top:6px"></span>`]]]]},
+ {id:'g-prot',title:'Drinking-water protection',open:false,desc:'North Watuppa is Fall River’s reservoir and South Watuppa its emergency supply; Stafford Pond supplies the Stone Bridge Fire District.',
+  items:[['prot','Water-supply watersheds and Zone A',false,[['Massachusetts water-supply watershed',ln('#1e88e5',true)],['Zone A',sw('rgba(13,71,161,.45)')],['Rhode Island drinking-water watershed',ln('#43a047',true)]]]]},
+ {id:'g-mon',title:'Monitoring',open:false,desc:'MassDEP stations and the public Water Quality Portal’s monitoring locations. Most portal locations are old USGS wells.',
+  items:[['mon','Monitoring stations',false,[['MassDEP station',dt('#00838f')],['Portal: lake, pond or stream',dt('#26c6da')],['Portal: well',dt('#8d6e63')]]]]},
+ {id:'g-lu',title:'Land-use legacy',open:true,desc:'Mapped human land uses, in eleven classes; woods, wetlands and water are left clear. Massachusetts and Rhode Island mapped different years, so each has its own switch.',items:[],lu:true},
+ {id:'g-land',title:'Water & land',open:false,desc:'Ponds, streams, PPLT lands, town and state lines and roads.',
+  items:[['water','Ponds and lakes',true,[['USGS NHD',sw('rgba(43,111,153,.35)')]]],['streams','Streams',true,[['USGS NHD',ln('#3b8fc4')]]],['pplt','PPLT lands',true,[['Bears Den tract and Sucker Brook lots',`<span class="sw" style="background:rgba(169,87,42,.18);border:2px solid #a9572a"></span>`]]],
+   ['towns','Town and state lines',true,[['State line',ln('#2b2b2b',true)],['Town line',ln('#5a5a5a',true)]]],['roads','Roads',true,[['Road (local roads from zoom 13.75, names from 14.5)',ln('#d9d4c4')]]]]}];
+const QL=Q.has('layers')?Q.get('layers').split(',').map(x=>x.trim()):null;
+const ORDER=['prot','drain','lfpoly','water','listed','streams','huc','units','pplt','towns','paths','dams','mon'];
+function restack(){ORDER.forEach(k=>{if(LAY[k]&&map.hasLayer(LAY[k])&&LAY[k].bringToFront)LAY[k].bringToFront();if(k==='towns'&&map.hasLayer(roads))roads.bringToFront();});}
+const add=k=>{k==='roads'?LAY.roads.addTo():LAY[k].addTo(map);}, rem=k=>{k==='roads'?LAY.roads.remove():map.removeLayer(LAY[k]);};
+const checks={};let active=null;
+const gEl=document.getElementById('groups');
+GROUPS.forEach(g=>{const det=document.createElement('details');det.className='grp';det.id=g.id;if(g.open)det.open=true;
+  det.innerHTML=`<summary><h2>${g.title}</h2></summary><p class="gdesc">${g.desc}</p>`;
+  if(g.lu){const d=document.createElement('div');d.className='lay';
+    d.innerHTML=`<div class="ctl" id="lbl-luma">Massachusetts</div><div class="seg small" role="group" aria-labelledby="lbl-luma" id="luMA"></div><div class="ctl" id="lbl-luri" style="margin-top:6px">Rhode Island</div><div class="seg small" role="group" aria-labelledby="lbl-luri" id="luRI"></div><div class="lutab" id="lutab" style="margin-top:8px"></div>`;
+    det.appendChild(d);
+    MA_Y.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.textContent=lab;b.addEventListener('click',()=>{curMA=k;setLU();});d.querySelector('#luMA').appendChild(b);});
+    RI_Y.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.textContent=lab;b.addEventListener('click',()=>{curRI=k;setLU();});d.querySelector('#luRI').appendChild(b);});}
+  g.items.forEach(([k,label,on,leg])=>{if(QL)on=QL.includes(k);const d=document.createElement('div');d.className='lay';const id='chk-'+k;
+    let legend='';if(leg)legend=`<div class="legend">${leg.map(([t,s])=>s+`<span>${t}</span>`).join('')}</div>`;
+    d.innerHTML=`<label for="${id}"><input type="checkbox" id="${id}" ${on?'checked':''}> <span>${label}</span></label>${legend}`;
+    det.appendChild(d);const c=d.querySelector('input');checks[k]=c;
+    if(on)add(k); c.addEventListener('change',()=>{c.checked?add(k):rem(k);if(active){active.added=active.added.filter(x=>x!==k);active.hidden=active.hidden.filter(x=>x!==k);}restack();lab();});});
+  gEl.appendChild(det);});
+setLU();restack();
+document.getElementById('op').addEventListener('input',e=>{OP=e.target.value/100;
+  LAY.drain.setStyle({fillOpacity:Math.min(OP,0.35)});LAY.lfpoly.setStyle({fillOpacity:Math.min(OP,0.4)});LAY.pplt.setStyle({fillOpacity:Math.min(OP,0.2)});
+  LAY.prot.eachLayer(l=>l.setStyle({fillOpacity:l.feature.properties.k==='zone'?Math.min(OP,0.3):0.06}));});
+
+/* ---------- places + numbers ---------- */
+const sel=document.getElementById('place'), st=document.getElementById('stats'), pn=document.getElementById('placenote');
+const PLACES=D.places;
+PLACES.forEach(p=>{const o=document.createElement('option');o.value=p.k;o.textContent=p.name;sel.appendChild(o);});
+const CATORD=['c21e','aul','riremed','cerclis','bf','waste','tura','tri','lqg','major','tier2','permit','lust','ust','outfall'];
+function stats(k){const p=PLACES.find(x=>x.k===k)||PLACES[0];let rows=[],note='';const H=D.hucstats;
+  if(p.k==='huc'){note='<p>The Quequechan River watershed: '+fmt(H.km2)+' km² ('+fmt0(H.ac)+' acres) of Fall River, Westport and Tiverton. Choose a study unit to see what drains to it.</p>';
+    rows=[['h','Records in view'],['All records',fmt0(H.n_sites)],['From the states',fmt0(H.n_state)],['From EPA',fmt0(H.n_epa)],['Draining to the six study units',fmt0(H.n_to_units)],['Draining to the Quequechan below the ponds',fmt0(H.n_qr)],['Draining out of the watershed',fmt0(H.by_to.out||0)],
+      ['h','Drainage of the study units'],...['NW','WR','SW','ST','SB','PS'].map(u=>[UN[u],fmt0(D.drain_ac[u])+' ac'])];}
+  else if(p.cnt){note=p.k==='QR'?'<p>Land inside the watershed that drains to the Quequechan River below South Watuppa’s outlet: downtown Fall River and its mill neighborhoods.</p>':'<p>Land whose surface runoff reaches '+esc(UN[p.k])+' before any other study unit, and the state and EPA records inside it.</p>';
+    rows=[['h',p.name],['Area',fmt0(p.ac)+' ac'],['h','Records draining here']].concat(CATORD.filter(c=>p.cnt[c]).map(c=>[SRC[c][0],fmt0(p.cnt[c])]));
+    if(!Object.keys(p.cnt).length)rows.push(['w','No state or EPA records.']);
+    (p.lu||[]).forEach(x=>{if(!x||!x.ac)return;rows.push(['h','Land use, '+(x.key.startsWith('ma')?'MA 2005':'RI 2020')+' (acres)']);LUC.forEach(([c,lab])=>{if((x.ac[c]||0)>=1)rows.push([lab,fmt0(x.ac[c])]);});});}
+  else {note='<p>'+esc(p.name)+'.</p>';}
+  pn.innerHTML=note;
+  st.innerHTML=rows.map(([a,b])=>a==='h'?`<div class="h">${b}</div>`:(a==='w'?`<div class="w">${b}</div>`:`<div>${a}</div><div class="v">${b}</div>`)).join('');}
+function zoomTo(k){const p=PLACES.find(x=>x.k===k);if(p)map.fitBounds(p.bbox,{padding:[20,20],maxZoom:17.5});}
+sel.addEventListener('change',()=>{stats(sel.value);zoomTo(sel.value);});
+const qp=(Q.get('place')||'');const p0=PLACES.find(x=>x.k.toLowerCase()===qp.toLowerCase());
+if(p0){sel.value=p0.k;stats(p0.k);zoomTo(p0.k);}else{map.fitBounds(PLACES[0].bbox,{padding:[12,12]});stats('huc');}
+refreshBase();lab();
+L.control.scale({imperial:true,metric:true}).addTo(map);
+
+/* ---------- downloads (artifact downloads capability on claude.ai, browser download elsewhere) ---------- */
+const DLX=(function(){
+  const dlP=(window.claude&&typeof window.claude.use==='function')?window.claude.use('downloads').catch(()=>null):null;
+  const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const csv=(cols,rows)=>{const t=[cols.join(',')].concat(rows.map(r=>cols.map(c=>csvCell(r[c])).join(','))).join('\r\n')+'\r\n';return (/[^\x00-\x7F]/.test(t)?'\uFEFF':'')+t;};
+  const xml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0;}
+  const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  const put=(dv,spec)=>spec.forEach(([o,v,n])=>n===4?dv.setUint32(o,v,true):dv.setUint16(o,v,true));
+  function zip(files){
+    const enc=new TextEncoder(),parts=[],cent=[];let off=0;
+    const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+    files.forEach(f=>{
+      const nm=enc.encode(f.name),dat=enc.encode(f.text),c=crc(dat),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+      put(h,[[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dt,2],[14,c,4],[18,dat.length,4],[22,dat.length,4],[26,nm.length,2],[28,0,2]]);
+      put(e,[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dt,2],[16,c,4],[20,dat.length,4],[24,dat.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]]);
+      parts.push(new Uint8Array(h.buffer),nm,dat);cent.push(new Uint8Array(e.buffer),nm);off+=30+nm.length+dat.length;});
+    const cs=cent.reduce((s,a)=>s+a.length,0),z=new DataView(new ArrayBuffer(22));
+    put(z,[[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cs,4],[16,off,4],[20,0,2]]);
+    return new Blob(parts.concat(cent,[new Uint8Array(z.buffer)]),{type:'application/zip'});}
+  async function save(name,data,say){
+    if(dlP){
+      const ns=await dlP;
+      if(!ns){say('Downloads aren’t available in this view. The same map on GitHub Pages can download.');return;}
+      try{await ns.save({filename:name,data});say('Saved '+name+'.');}
+      catch(e){const c=e&&e.code;say(c==='declined'?'Download cancelled.':c==='rate_limited'?'A download is already waiting for your OK. Try again in a moment.':c==='host_unavailable'?'This app can’t save files. Open the map in a browser or on a computer.':'That download isn’t available here.');}
+      return;}
+    const blob=data instanceof Blob?data:new Blob([data],{type:/\.csv$/.test(name)?'text/csv;charset=utf-8':'text/plain;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);say('Downloaded '+name+'.');}
+  function whenReady(btns,say){if(!dlP)return;btns.forEach(b=>b.disabled=true);dlP.then(ns=>{btns.forEach(b=>b.disabled=!ns);if(!ns)say('Downloads aren’t available in this view. The same map on GitHub Pages can download.');});}
+  const kc=h=>'ff'+h.slice(5,7)+h.slice(3,5)+h.slice(1,3);
+  return {csv,xml,zip,save,whenReady,kc};
+})();
+const today=(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());})();
+/* ---------- download ---------- */
+{
+const scSel=document.getElementById('dl-scope'),msgEl=document.getElementById('dl-msg');
+const say=t=>{msgEl.textContent=t;};
+const UO=['NW','WR','SW','ST','SB','PS'];
+const pickS=k=>D.sites.features.filter(f=>{const t=f.properties.to;return k==='all'||(k==='units'?!!UN[t]:t===k);});
+const OPTS=[['all','All records'],['units','Records that reach the six study units']].concat(UO.map(u=>[u,'Draining to '+UN[u]]),[['QR','Draining to the Quequechan below the ponds']]);
+scSel.innerHTML=OPTS.map(([k,l])=>'<option value="'+k+'">'+esc(l)+' ('+pickS(k).length+')</option>').join('');
+document.getElementById('place').addEventListener('change',e=>{const v=e.target.value;if(v==='huc')scSel.value='all';else if(UN[v]||v==='QR')scSel.value=v;});
+const SCOLS=['record_type','name','address','record_id','status','drains_to','overland_path_m','data_source','latitude','longitude'];
+const NOTE='A record means a state or federal program has a file on a site, not that the site pollutes the ponds. Where each record drains comes from PPLT AGIKS surface routing on USGS 3DEP 10 m elevation, which cannot see pipes, culverts, storm drains or groundwater. PPLT AGIKS, Pocasset Pokanoket Land Trust.';
+const row=f=>{const o=f.properties,c=f.geometry.coordinates;return {record_type:SRC[o.k][0],name:o.n||'',address:o.a||'',record_id:o.r||'',status:o.st||'',drains_to:UN[o.to]||TN[o.to]||'',overland_path_m:o.pm?Math.round(o.pm):'',data_source:o.ds||'',latitude:c[1].toFixed(6),longitude:c[0].toFixed(6),_k:o.k};};
+function gj(rs){return JSON.stringify({type:'FeatureCollection',name:'watuppa_records',features:rs.map(r=>{const p={};SCOLS.forEach(c=>{if(c!=='latitude'&&c!=='longitude')p[c]=r[c];});return {type:'Feature',properties:p,geometry:{type:'Point',coordinates:[+r.longitude,+r.latitude]}};})});}
+function kml(rs){const ks=[...new Set(rs.map(r=>r._k))];return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Watuppa pollution-source records</name><description>'+DLX.xml(NOTE)+'</description>\n'+ks.map(k=>'<Style id="'+k+'"><IconStyle><color>'+DLX.kc(SRC[k][1])+'</color><scale>0.8</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/placemark_square.png</href></Icon></IconStyle></Style>').join('')+'\n'+rs.map(r=>'<Placemark><name>'+DLX.xml(r.name||r.address||r.record_id)+'</name><description>'+DLX.xml([r.record_type,r.record_id,r.status,'Runoff: '+r.drains_to].filter(Boolean).join('. '))+'</description><styleUrl>#'+r._k+'</styleUrl><Point><coordinates>'+r.longitude+','+r.latitude+',0</coordinates></Point></Placemark>').join('\n')+'\n</Document></kml>\n';}
+const drainGJ=()=>JSON.stringify({type:'FeatureCollection',name:'watuppa_drainage_areas',features:D.drain.features.map(f=>({type:'Feature',properties:{unit_code:f.properties.u,drains_first_to:UN[f.properties.u]||TN[f.properties.u]||f.properties.u,acres:Math.round(f.properties.ac)},geometry:f.geometry}))});
+const unitsGJ=()=>JSON.stringify({type:'FeatureCollection',name:'watuppa_study_units',features:D.units.features.map(f=>({type:'Feature',properties:{unit_code:f.properties.k,unit:UN[f.properties.k]||f.properties.name,state:f.properties.state,kind:f.properties.kind},geometry:f.geometry}))});
+function readme(rs){return ['Watuppa Ponds and Pocasset Swamp: pollution-source records','PPLT AGIKS, Pocasset Pokanoket Land Trust. Downloaded '+today+' from '+(D.self_url||'the PPLT AGIKS source map')+'.','',
+  'What this is','MassDEP and RIDEM records (cleanups, use limitations, landfills, toxics users, hazardous-waste generators, chemical storage, tanks, permits, outfalls) and EPA records (Toxics Release Inventory filers, brownfields, Massachusetts NPDES permits) in and around the Quequechan River watershed, each sorted by where its surface runoff goes. '+NOTE,'',
+  'This download',scSel.options[scSel.selectedIndex].text+'.','',
+  'Files','records.csv  one row per record','records.geojson  the same records for GIS','records.kml  Google Earth, colored by record type','drainage_areas.geojson  land draining first to each study unit, and to the Quequechan below the ponds','study_units.geojson  outlines of the six study units','',
+  'Columns','record_type  the program the record comes from','record_id  the agency number (MassDEP RTN, RIDEM case, TRI ID, NPDES permit or EPA registry ID)','status  as the agency records it','drains_to  the study unit its surface runoff reaches first, the Quequechan below the ponds, or out of the watershed','overland_path_m  length of the traced overland path to the unit, where one was traced','latitude, longitude  WGS84 (EPSG:4326), where the agency put the point',''].join('\r\n');}
+const fname=()=>{const k=scSel.value;return k==='all'?'all':k==='units'?'six-units':k==='QR'?'quequechan-below-ponds':UN[k].replace(/[^A-Za-z]+/g,'-').replace(/^-|-$/g,'');};
+const bCsv=document.getElementById('dl-csv'),bZip=document.getElementById('dl-zip');
+DLX.whenReady([bCsv,bZip],say);
+bCsv.addEventListener('click',()=>{const rs=pickS(scSel.value).map(row);if(!rs.length){say('No records match.');return;}DLX.save('watuppa_records_'+fname()+'.csv',DLX.csv(SCOLS,rs),say);});
+bZip.addEventListener('click',()=>{const rs=pickS(scSel.value).map(row);if(!rs.length){say('No records match.');return;}
+  DLX.save('watuppa_records_'+fname()+'_gis.zip',DLX.zip([{name:'README.txt',text:readme(rs)},{name:'records.csv',text:DLX.csv(SCOLS,rs)},{name:'records.geojson',text:gj(rs)},{name:'records.kml',text:kml(rs)},{name:'drainage_areas.geojson',text:drainGJ()},{name:'study_units.geojson',text:unitsGJ()}]),say);});
+}
+
+/* ---------- stories ---------- */
+const STORIES=D.stories;
+const KIND={ind:['ind','Indigenous history'],us:['us','Colonial & U.S. history'],geo:['geo','Geology'],eco:['eco','Ecology & water'],tox:['tox','Pollution & health']};
+const sEl=document.getElementById('stories');
+const STORY_LEG={drain:drainLeg,paths:[['Overland path from a site',ln('#141414',true)]]};
+SITEKEYS.forEach(k=>STORY_LEG[k]=[[SRC[k][0],(k==='outfall'?dt:dm)(SRC[k][1])]]);
+STORIES.forEach(s=>{const d=document.createElement('article');d.className='story';d.id='story-'+s.id;
+  d.innerHTML=`<div class="meta"><span class="chip ${KIND[s.kind][0]}">${KIND[s.kind][1]}</span><span class="chip">${s.era}</span></div><h3>${s.title}</h3>${s.body}<button type="button" class="sbtn" aria-pressed="false">Show on map</button><div class="legend sleg" hidden></div><ul class="src">${s.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>`;
+  const btn=d.querySelector('.sbtn'),leg=d.querySelector('.sleg');
+  btn.addEventListener('click',()=>{active&&active.s===s?storyOff():storyOn(s,btn,leg);});sEl.appendChild(d);});
+const isOn=k=>checks[k]?checks[k].checked:map.hasLayer(LAY[k]);
+function storyOn(s,btn,leg){if(active)storyOff();const added=[],hidden=[];
+  (s.show.layers||[]).forEach(k=>{if(!LAY[k]||isOn(k))return;if(checks[k])checks[k].checked=true;add(k);added.push(k);});
+  (s.show.hide||[]).forEach(k=>{if(!LAY[k]||!isOn(k))return;if(checks[k])checks[k].checked=false;rem(k);hidden.push(k);});
+  const prevLU=s.show.lu?[curMA,curRI]:null;if(s.show.lu){curMA=s.show.lu.ma||curMA;curRI=s.show.lu.ri||curRI;setLU();}
+  active={s,btn,leg,added,hidden,prevLU};btn.textContent='Hide from map';btn.setAttribute('aria-pressed','true');
+  const lk=(s.show.layers||[]).filter(k=>STORY_LEG[k]);let lh=lk.map(k=>STORY_LEG[k].map(([t,v])=>v+`<span>${t}</span>`).join('')).join('');if(s.show.lu)lh+=LUC.map(([k,lab,col])=>sw(col)+`<span>${esc(lab)}</span>`).join('');if(lh){leg.innerHTML=lh;leg.hidden=false;}
+  restack();lab();map.fitBounds(s.show.fit,{padding:[20,20]});if(window.matchMedia('(max-width:820px)').matches)setPanel(false);}
+function storyOff(){if(!active)return;const {btn,leg,added,hidden,prevLU}=active;
+  added.forEach(k=>{if(checks[k])checks[k].checked=false;rem(k);});
+  hidden.forEach(k=>{if(checks[k])checks[k].checked=true;add(k);});if(prevLU){curMA=prevLU[0];curRI=prevLU[1];setLU();}
+  btn.textContent='Show on map';btn.setAttribute('aria-pressed','false');leg.hidden=true;leg.innerHTML='';active=null;restack();lab();}
+
+/* ---------- about ---------- */
+document.getElementById('about').innerHTML=D.about;
+
+/* ---------- start: ?tab= / ?story= on GitHub Pages, #story-<id> / #place-<id> / #about where only a hash passes ---------- */
+let booting=true; function openStory(s){setTab('stories');if(!(booting&&Q.get('panel')==='0'))setPanel(true);const el=document.getElementById('story-'+s.id);
+  if(!(active&&active.s===s))storyOn(s,el.querySelector('.sbtn'),el.querySelector('.sleg'));
+  setTimeout(()=>el.scrollIntoView({block:'start'}),150);}
+function route(){const h=decodeURIComponent((location.hash||'').slice(1));if(!h)return;
+  if(h.startsWith('story-')){const s=STORIES.find(x=>x.id===h.slice(6));if(s)openStory(s);}
+  else if(h.startsWith('place-')){const k=h.slice(6);const p=PLACES.find(x=>x.k.toLowerCase()===k.toLowerCase());if(p){setTab('map');sel.value=p.k;stats(p.k);zoomTo(p.k);}}
+  else if(TABS.includes(h))setTab(h);}
+window.addEventListener('hashchange',route);
+const QT=Q.get('tab');if(QT&&TABS.includes(QT))setTab(QT);
+const QS=Q.get('story'),s0=QS&&STORIES.find(x=>x.id===QS);
+if(s0)openStory(s0);else route();
+booting=false;
+})();
+</script>
+</body>
+</html>
