@@ -27,7 +27,7 @@ Produced by **PPLT AGIKS**, Pocasset Pokanoket Land Trust.
 | `relief/` | Lidar relief | 1 |
 | `landuse/` | Land use, one image per year and state | 8 |
 | `data/` | All 526 records as CSV, GeoJSON and KML, the drainage areas and the study-unit outlines | 5 |
-| `LICENSE` | Apache License 2.0 for the code | 1 |
+| `LICENSE` | Copyright notice (all rights reserved) | 1 |
 | `.nojekyll` | Tells GitHub Pages to serve files as-is | 1 |
 
 About 19.7 MB in total. Everything loads by relative path, Leaflet included, except Google Fonts (the page falls back to system fonts without them).
@@ -113,6 +113,10 @@ Two layers in the ArcGIS source map are not repeated here: MassGIS 2016 land cov
 - Roads and boundaries: US Census TIGER; PPLT lands from RIDEM tax parcels.
 - Leaflet 1.9.4, BSD-2-Clause (`lib/LEAFLET-LICENSE.txt`).
 
-Code is under the Apache License 2.0 (`LICENSE`). Data layers keep their providers' terms.
+Data layers keep their providers' terms.
 
 Cite as: Pocasset Pokanoket Land Trust, AGIKS. 2026. *Watuppa Ponds and Pocasset Swamp: pollution sources and land-use legacy* [interactive map]. Version of December 2026.
+
+## License
+
+© 2026 Pocasset Pokanoket Land Trust. All rights reserved. You're welcome to use the site, link to it and embed it unchanged with its credit; the code, text and data aren't licensed for reuse without permission. Third-party data and libraries keep their own terms. See [`LICENSE`](LICENSE).
